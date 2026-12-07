@@ -85,6 +85,11 @@
 		"typescript": "7.0.2",
 		"vitest": "4.1.12"
 	},
+	"overrides": {
+		"@earendil-works/pi-coding-agent": {
+			"minimatch": "11.0.11"
+		}
+	},
 	"peerDependencies": {
 		"@earendil-works/pi-agent-core": "*",
 		"@earendil-works/pi-ai": "*",
