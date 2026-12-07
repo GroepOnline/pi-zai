@@ -51,11 +51,8 @@ export class QueryCorrelation {
 	}
 
 	nextAttempt(): { queryId: string; requestId: string; attempt: number } {
-		if (!this.currentQueryId) {
-			this.beginQuery();
-		}
+		const queryId = this.currentQueryId ?? this.beginQuery();
 		this.attemptCounter += 1;
-		const queryId = this.currentQueryId!;
 		return {
 			queryId,
 			requestId: `${queryId}-a${this.attemptCounter}`,
