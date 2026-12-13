@@ -59,7 +59,9 @@ describe("loadZaiConfig", () => {
 		const adaptive = loadZaiConfig(cwd).adaptiveTools;
 		expect(adaptive.alwaysActive).toEqual(["read"]);
 		expect(adaptive.groups.shell).toEqual(["bash"]);
-		expect(adaptive.groups["__proto__"]).toEqual(["edit"]);
+		expect(
+			Object.getOwnPropertyDescriptor(adaptive.groups, "__proto__")?.value,
+		).toEqual(["edit"]);
 		expect(Object.getPrototypeOf(adaptive.groups)).toBeNull();
 	});
 });
