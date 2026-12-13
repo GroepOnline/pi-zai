@@ -1,3 +1,4 @@
 {
-  "*": "prettier --ignore-unknown --write"
+  "*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json,jsonc}": "biome check --write --no-errors-on-unmatched",
+  "*.{md,mdx,yml,yaml}": "prettier --write"
 }
