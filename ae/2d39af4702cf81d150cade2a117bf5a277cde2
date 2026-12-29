@@ -1,0 +1,58 @@
+src/index.ts
+  s_4161fc8a9ec862::t_5b1bf78d19fa88 401-406,445-450
+  s_4161fc8a9ec862::t_1c8e0a1cf62484 451,457-459
+scripts/check-consumer-install.mjs
+  s_4161fc8a9ec862::t_7a9bf163176189 77-79
+  s_4161fc8a9ec862::t_4cab498e4a402a 80-81
+src/commands/doctor.ts
+  s_4161fc8a9ec862::t_4a6fcbf57fa920 417
+src/cache/cache.test.ts
+  s_4161fc8a9ec862::t_cb44a285aec91d 2,5,74-97,107,117
+  s_4161fc8a9ec862::t_0db28bc3d1df3a 98-106,108-116,118-119,169-171
+src/tool-tracker.ts
+  s_4161fc8a9ec862::t_452c21d6b78e69 183-188
+  s_4161fc8a9ec862::t_6fe5938c0db958 189-190
+src/tool-tracker.test.ts
+  s_4161fc8a9ec862::t_d12f81209a5559 20
+src/cache/metrics.ts
+  s_4161fc8a9ec862::t_b5a53d6c46ea37 49,129-136,150,223,244
+  s_4161fc8a9ec862::t_cd5bb724b1b0dc 245
+src/boundary.test.ts
+  s_4161fc8a9ec862::t_b2a9485c4adde6 109-123,125-126
+  s_4161fc8a9ec862::t_7fcd92101068b1 124
+test/mock-extension-api.ts
+  s_4161fc8a9ec862::t_d730dd4b6f6698 366-370
+src/cache/diagnostics.ts
+  s_4161fc8a9ec862::t_2b620560471c68 2,35,55
+src/cache/recommendations.ts
+  s_4161fc8a9ec862::t_f902111b970b2c 1,27-28,34,42
+  s_4161fc8a9ec862::t_f902e5a5ea3430 43-46,68
+src/commands/helpers.ts
+  s_4161fc8a9ec862::t_e38eb3b452c4ea 116-118
+CHANGELOG.md
+  s_4161fc8a9ec862::t_b996005f788903 5-9
+docs/cache-optimization.md
+  s_4161fc8a9ec862::t_f2d07df7fda326 93-95
+package-lock.json
+  s_4161fc8a9ec862::t_a26ddd274a8c9b 3,9
+package.json
+  s_4161fc8a9ec862::t_178d539529bdd4 3
+src/version.generated.ts
+  s_4161fc8a9ec862::t_aab4c1a6674d46 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae2d39af4702cf81d150cade2a117bf5a277cde2",
+  "prompts": {},
+  "sessions": {
+    "s_4161fc8a9ec862": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a2bfb1-b267-720e-a888-7e83fb992316",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
