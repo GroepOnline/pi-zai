@@ -4,7 +4,6 @@ import { clampThinkingLevel } from "@earendil-works/pi-ai/compat";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createAdaptiveToolsSessionPolicy } from "./adaptive-tools/index.ts";
 import {
-	applyZaiCompactionInstructions,
 	applyZaiTreeSummaryInstructions,
 	buildCacheSegmentKey,
 	canonicalStableSystemPrefix,
@@ -398,9 +397,13 @@ export default function piZaiExtension(pi: ExtensionAPI): void {
 			event.message.role === "assistant" &&
 			event.message.usage
 		) {
-			getCacheMetricsStore().record(ctx.model, event.message.usage);
-
 			const assistant = event.message as AssistantMessage;
+			if (
+				assistant.stopReason !== "aborted" &&
+				assistant.stopReason !== "error"
+			) {
+				getCacheMetricsStore().record(ctx.model, assistant.usage);
+			}
 			const segment = getCacheMetricsStore().get()?.segment;
 			ensureAttemptTrackingForTurnEnd();
 			const turnTools = getToolExecutionTracker().getTurnStats();
@@ -439,20 +442,21 @@ export default function piZaiExtension(pi: ExtensionAPI): void {
 		getCacheMetricsStore().markCompaction();
 	});
 
-	pi.on("session_before_compact", async (event, ctx) => {
-		if (!ctx.model || !isZaiModel(ctx.model)) return;
-		applyZaiCompactionInstructions(event);
-	});
-
-	pi.on("session_before_tree", async (_event, ctx) => {
-		if (!ctx.model || !isZaiModel(ctx.model)) return;
+	pi.on("session_before_tree", async (event, ctx) => {
+		if (
+			!ctx.model ||
+			!isZaiModel(ctx.model) ||
+			event.preparation.customInstructions
+		)
+			return;
 		return applyZaiTreeSummaryInstructions();
 	});
 
 	pi.on("agent_settled", async (_event, ctx) => {
 		if (!ctx.model || !isZaiModel(ctx.model)) return;
-		for (let i = ctx.sessionManager.getBranch().length - 1; i >= 0; i -= 1) {
-			const entry = ctx.sessionManager.getBranch()[i];
+		const branch = ctx.sessionManager.getBranch();
+		for (let i = branch.length - 1; i >= 0; i -= 1) {
+			const entry = branch[i];
 			if (entry.type !== "message" || entry.message.role !== "assistant")
 				continue;
 			const assistant = entry.message as AssistantMessage;

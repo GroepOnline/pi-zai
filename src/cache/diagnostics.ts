@@ -1,5 +1,5 @@
 import type { SessionCacheStats } from "./metrics.ts";
-import { computeCacheRatios } from "./metrics.ts";
+import { computeCacheRatios, warmHitRatio } from "./metrics.ts";
 import { formatCacheRecommendations } from "./recommendations.ts";
 
 export type CacheDiagnosticAction = "status" | "reset-stats" | "explain";
@@ -32,6 +32,7 @@ function segmentLines(stats: SessionCacheStats): string[] {
 	const { segment, last, rolling } = stats;
 	const promptTokens = rolling.input + rolling.cacheRead + rolling.cacheWrite;
 	const segmentRatios = computeCacheRatios(rolling);
+	const warm = warmHitRatio(stats);
 
 	return [
 		"Current segment",
@@ -51,6 +52,7 @@ function segmentLines(stats: SessionCacheStats): string[] {
 		"Cache ratios",
 		`  Last successful request hit ratio: ${last ? formatPercent(last.hitRatio) : "n/a"}`,
 		`  Segment hit ratio: ${formatPercent(segmentRatios.hitRatio)}`,
+		`  Warm hit ratio: ${warm === undefined ? "n/a" : formatPercent(warm)} (first request excluded)`,
 		`  Segment miss ratio: ${formatPercent(segmentRatios.missRatio)}`,
 		"",
 		"Cost",

@@ -74,7 +74,11 @@ try {
 		["pack", "--json", "--pack-destination", packDirectory],
 		packageRoot,
 	);
-	const [packResult] = JSON.parse(packOutput);
+	const packed = JSON.parse(packOutput);
+	// npm 12 keys the report by package name; older versions return an array.
+	const packResult = Array.isArray(packed)
+		? packed[0]
+		: packed[extensionPackage];
 	assert.ok(packResult?.filename, "npm pack did not return a tarball filename");
 
 	const tarballPath = join(packDirectory, packResult.filename);

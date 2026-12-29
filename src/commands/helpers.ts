@@ -113,8 +113,9 @@ export function describeThinkingPayload(
 export function getLastAssistantUsage(
 	ctx: ExtensionCommandContext,
 ): Usage | undefined {
-	for (let i = ctx.sessionManager.getBranch().length - 1; i >= 0; i -= 1) {
-		const entry = ctx.sessionManager.getBranch()[i];
+	const branch = ctx.sessionManager.getBranch();
+	for (let i = branch.length - 1; i >= 0; i -= 1) {
+		const entry = branch[i];
 		if (entry.type !== "message" || entry.message.role !== "assistant")
 			continue;
 		const assistant = entry.message as AssistantMessage;

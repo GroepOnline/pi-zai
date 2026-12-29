@@ -17,6 +17,7 @@ describe("ToolExecutionTracker", () => {
 		const stats = tracker.get();
 		expect(stats.executions).toBe(3);
 		expect(stats.errors).toBe(1);
+		expect(formatToolSessionLines(stats)).toContain("  Most errors: bash 1/1");
 		expect(stats.avgMs).toBe(217);
 		expect(stats.byTool).toEqual([
 			{ toolName: "read", count: 2, errors: 0, totalMs: 350, avgMs: 175 },

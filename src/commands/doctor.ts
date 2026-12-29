@@ -414,7 +414,7 @@ export function registerZaiDoctorCommand(
 				name: "Compaction policy",
 				status: compactionOk ? "pass" : "fail",
 				detail:
-					"Deterministic sections; compaction instructed not to replay hidden reasoning",
+					"Default branch summaries preserve outcomes, not hidden reasoning",
 			});
 
 			if (active) {

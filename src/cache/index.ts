@@ -1,5 +1,4 @@
 export {
-	applyZaiCompactionInstructions,
 	applyZaiTreeSummaryInstructions,
 	buildCompactionInstructions,
 	type CompactionHookOptions,

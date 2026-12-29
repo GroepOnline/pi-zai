@@ -2,7 +2,11 @@
 
 All notable changes to `@groeponline/pi-zai` are documented in this file.
 
-## [Unreleased]
+## [0.5.6]
+
+- Show token-weighted warm cache reuse and top tool errors. Exclude failed samples, reset on compaction, preserve custom summary focus, fix mixed cache-write savings and avoid repeated branch scans.
+
+## Earlier changes
 
 ### Breaking Changes
 

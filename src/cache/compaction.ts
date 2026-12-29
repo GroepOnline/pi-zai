@@ -40,13 +40,6 @@ export function getCompactionHookOptions(): CompactionHookOptions {
 	};
 }
 
-/** Apply Z.AI compaction focus to Pi's mutable compact event payload. */
-export function applyZaiCompactionInstructions(event: {
-	customInstructions?: string;
-}): void {
-	event.customInstructions = buildCompactionInstructions();
-}
-
 /** Apply Z.AI branch-summary focus for tree navigation. */
 export function applyZaiTreeSummaryInstructions(): {
 	customInstructions: string;

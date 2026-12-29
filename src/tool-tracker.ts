@@ -180,6 +180,14 @@ export function formatToolSessionLines(stats: ToolSessionStats): string[] {
 			`  Last: ${stats.last.toolName} (${stats.last.durationMs} ms${stats.last.isError ? ", error" : ""})`,
 		);
 	}
+	if (stats.errors > 0) {
+		const failures = stats.byTool
+			.filter((t) => t.errors > 0)
+			.sort((a, b) => b.errors - a.errors)
+			.slice(0, 3)
+			.map((t) => `${t.toolName} ${t.errors}/${t.count}`);
+		lines.push(`  Most errors: ${failures.join(" · ")}`);
+	}
 	if (stats.byTool.length > 0) {
 		const top = stats.byTool
 			.slice(0, 8)

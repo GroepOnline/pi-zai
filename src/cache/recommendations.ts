@@ -1,4 +1,4 @@
-import type { SessionCacheStats } from "./metrics.ts";
+import { type SessionCacheStats, warmHitRatio } from "./metrics.ts";
 
 export type CacheRecommendation = {
 	priority: "high" | "medium" | "low";
@@ -24,13 +24,14 @@ export function buildCacheRecommendations(
 	const { rolling, segment, lastPrefixChangeReason } = stats;
 	const promptTotal = rolling.input + rolling.cacheRead + rolling.cacheWrite;
 
-	if (rolling.hitRatio < LOW_HIT_RATIO) {
+	const hitRatio = warmHitRatio(stats) ?? rolling.hitRatio;
+	if (hitRatio < LOW_HIT_RATIO) {
 		recommendations.push({
 			priority: "high",
 			message:
 				"Cache hit ratio is low. Keep the system prompt stable, avoid editing tools mid-session, and append conversation history instead of rewriting prefixes.",
 		});
-	} else if (rolling.hitRatio < MEDIUM_HIT_RATIO) {
+	} else if (hitRatio < MEDIUM_HIT_RATIO) {
 		recommendations.push({
 			priority: "medium",
 			message:
@@ -38,7 +39,11 @@ export function buildCacheRecommendations(
 		});
 	}
 
-	if (lastPrefixChangeReason && lastPrefixChangeReason !== "unchanged") {
+	if (
+		lastPrefixChangeReason &&
+		!["unchanged", "session"].includes(lastPrefixChangeReason) &&
+		hitRatio < MEDIUM_HIT_RATIO
+	) {
 		recommendations.push({
 			priority: "high",
 			message: `Recent prefix change (${lastPrefixChangeReason}) reset cache metrics. Reuse the same model, endpoint, tools, and stable system prompt to rebuild hits.`,
@@ -60,7 +65,7 @@ export function buildCacheRecommendations(
 	) {
 		const savingsRatio =
 			rolling.estimatedSavings / Math.max(rolling.estimatedCost, 0.0001);
-		if (savingsRatio < 0.05 && rolling.hitRatio < MEDIUM_HIT_RATIO) {
+		if (savingsRatio < 0.05 && hitRatio < MEDIUM_HIT_RATIO) {
 			recommendations.push({
 				priority: "low",
 				message:

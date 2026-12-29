@@ -46,6 +46,7 @@ export type SessionCacheStats = {
 		estimatedCost: number;
 		estimatedSavings: number;
 	};
+	firstPrompt?: { tokens: number; reads: number };
 	lastPrefixChangeReason?: string;
 	lastCompactionAt?: number;
 	segmentStartedAt: number;
@@ -125,6 +126,14 @@ export function computeCacheRatios(
 	};
 }
 
+export function warmHitRatio(stats: SessionCacheStats): number | undefined {
+	const { rolling, firstPrompt } = stats;
+	if (!firstPrompt) return undefined;
+	const warm =
+		rolling.input + rolling.cacheRead + rolling.cacheWrite - firstPrompt.tokens;
+	return warm > 0 ? (rolling.cacheRead - firstPrompt.reads) / warm : undefined;
+}
+
 export function estimateUsageCost(model: ZaiModel, usage: Usage): number {
 	const copy = {
 		...usage,
@@ -138,7 +147,7 @@ export function estimateCacheSavings(model: ZaiModel, usage: Usage): number {
 	if (usage.cacheRead <= 0) return 0;
 	const uncached = {
 		...usage,
-		input: usage.input + usage.cacheRead,
+		input: usage.input + usage.cacheRead + usage.cacheWrite,
 		cacheRead: 0,
 		cacheWrite: 0,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
@@ -211,6 +220,7 @@ export class CacheMetricsStore {
 		if (promptTokens <= 0) return this.stats;
 
 		const snapshot = createUsageSnapshot(model, usage);
+		this.stats.firstPrompt ??= { tokens: promptTokens, reads: usage.cacheRead };
 		this.stats.last = snapshot;
 		const rolling = this.stats.rolling;
 		rolling.input += usage.input;
@@ -231,7 +241,8 @@ export class CacheMetricsStore {
 
 	markCompaction(): void {
 		if (!this.stats) return;
-		this.stats.lastCompactionAt = Date.now();
+		const fresh = this.reset(this.stats.segment, "compaction");
+		fresh.lastCompactionAt = fresh.segmentStartedAt;
 	}
 
 	updateSegment(segment: CacheSegmentKey, reason: string): SessionCacheStats {

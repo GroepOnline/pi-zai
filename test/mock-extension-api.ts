@@ -363,7 +363,11 @@ export async function runExtensionLifecycle(
 		},
 		ctx,
 	);
-	await pi.trigger("session_before_tree", { type: "session_before_tree" }, ctx);
+	await pi.trigger(
+		"session_before_tree",
+		{ type: "session_before_tree", preparation: { userWantsSummary: true } },
+		ctx,
+	);
 	await pi.trigger("agent_settled", { type: "agent_settled" }, ctx);
 	await pi.trigger(
 		"tool_execution_start",

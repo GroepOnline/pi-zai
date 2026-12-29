@@ -6,11 +6,11 @@ Official reference: [Z.AI Context Caching](https://docs.z.ai/guides/capabilities
 
 ## How Pi maps usage
 
-| Pi field | Z.AI meaning |
-|----------|----------------|
-| `usage.input` | Uncached prompt tokens |
-| `usage.cacheRead` | Cached prompt tokens (`prompt_tokens_details.cached_tokens`) |
-| `usage.cacheWrite` | Cache-write tokens when a provider reports them |
+| Pi field           | Z.AI meaning                                                 |
+| ------------------ | ------------------------------------------------------------ |
+| `usage.input`      | Uncached prompt tokens                                       |
+| `usage.cacheRead`  | Cached prompt tokens (`prompt_tokens_details.cached_tokens`) |
+| `usage.cacheWrite` | Cache-write tokens when a provider reports them              |
 
 Hit ratio:
 
@@ -90,7 +90,9 @@ See [Thinking](thinking.md).
 
 ## Compaction
 
-On compaction and branch summarization for Z.AI sessions, the extension injects deterministic instructions:
+Pi owns compaction, including manual focus instructions. A successful compaction starts a fresh segment. The warm hit ratio and tips exclude each segment's first request; the segment ratio includes it. Failed and cancelled turns are not cache samples.
+
+For branch summaries without an explicit user focus the extension supplies these defaults:
 
 - preserve visible decisions, paths, and tool outcomes
 - avoid replaying hidden reasoning in the compacted summary
@@ -132,20 +134,20 @@ A live A/B run compared no affinity, a fixed `X-Session-Id`, and a rotating id o
 
 ### Settings
 
-| Parameter | Value |
-|-----------|-------|
-| Trials per mode | 2 (`PI_ZAI_AB_TRIALS=2`) |
-| Turns per trial | 4 (`PI_ZAI_AB_TURNS=4`) |
+| Parameter           | Value                              |
+| ------------------- | ---------------------------------- |
+| Trials per mode     | 2 (`PI_ZAI_AB_TRIALS=2`)           |
+| Turns per trial     | 4 (`PI_ZAI_AB_TURNS=4`)            |
 | Stable prefix lines | 200 (`PI_ZAI_AB_PREFIX_LINES=200`) |
-| Model | `glm-4.6` |
+| Model               | `glm-4.6`                          |
 
 ### Warm-turn cache hit ratio (turn 0 excluded)
 
-| Mode | Median | Aggregate | Avg latency | Errors |
-|------|--------|-----------|-------------|--------|
-| fixed `X-Session-Id` (experimental) | 97.9% | 97.9% | 3100 ms | 0 |
-| no `X-Session-Id` (default) | 98.6% | 98.6% | 4543 ms | 0 |
-| rotating id (anti-affinity control) | 98.8% | 98.8% | 2357 ms | 0 |
+| Mode                                | Median | Aggregate | Avg latency | Errors |
+| ----------------------------------- | ------ | --------- | ----------- | ------ |
+| fixed `X-Session-Id` (experimental) | 97.9%  | 97.9%     | 3100 ms     | 0      |
+| no `X-Session-Id` (default)         | 98.6%  | 98.6%     | 4543 ms     | 0      |
+| rotating id (anti-affinity control) | 98.8%  | 98.8%     | 2357 ms     | 0      |
 
 Per-trial medians: fixed 97.9%, 97.9%; none 98.8%, 98.4%; rotating 98.8%, 98.8%.
 

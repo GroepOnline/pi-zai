@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { createZaiModel } from "../../test/mock-extension-api.ts";
 import {
-	applyZaiCompactionInstructions,
 	applyZaiTreeSummaryInstructions,
+	buildCompactionInstructions,
 } from "./compaction.ts";
 import {
 	analyzeSystemPromptSections,
@@ -70,6 +71,52 @@ describe("metrics", () => {
 		expect(store.get()?.last).toBeUndefined();
 	});
 
+	it("separates cold starts from reuse and resets on compaction", () => {
+		const store = new CacheMetricsStore();
+		const model = createZaiModel();
+		model.cost = { input: 10, output: 20, cacheRead: 1, cacheWrite: 10 };
+		store.reset({
+			provider: "zai",
+			endpoint: "coding",
+			model: model.id,
+			systemFingerprint: "sys",
+			toolsetFingerprint: "tools",
+		});
+		const first = {
+			input: 10000,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 10000,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		};
+		store.record(model, first);
+		store.record(model, {
+			...first,
+			input: 500,
+			cacheRead: 9000,
+			cacheWrite: 500,
+		});
+		const stats = store.get();
+		expect(stats?.rolling.estimatedSavings).toBeCloseTo(0.081);
+		expect(formatCacheDiagnostics({ stats, isZaiSession: true })).toContain(
+			"Warm hit ratio: 90.0%",
+		);
+		expect(
+			buildCacheRecommendations(stats).some((t) =>
+				t.message.includes("moderate"),
+			),
+		).toBe(false);
+		store.markCompaction();
+		expect(store.get()?.rolling.requests).toBe(0);
+		expect(store.get()?.last).toBeUndefined();
+		expect(store.get()?.lastPrefixChangeReason).toBe("compaction");
+		store.record(model, first);
+		expect(
+			formatCacheDiagnostics({ stats: store.get(), isZaiSession: true }),
+		).toContain("Warm hit ratio: n/a");
+	});
+
 	it("detects segment changes across model and fingerprints", () => {
 		const base = buildCacheSegmentKey({
 			provider: "zai",
@@ -119,11 +166,9 @@ describe("context-policy", () => {
 });
 
 describe("compaction hooks", () => {
-	it("applies Z.AI compaction instructions to compact events", () => {
-		const event = { customInstructions: undefined as string | undefined };
-		applyZaiCompactionInstructions(event);
-		expect(event.customInstructions).toContain("Z.AI");
-		expect(event.customInstructions).toContain(
+	it("keeps default summary instructions focused on visible outcomes", () => {
+		expect(buildCompactionInstructions()).toContain("Z.AI");
+		expect(buildCompactionInstructions()).toContain(
 			"Do not preserve hidden reasoning",
 		);
 	});

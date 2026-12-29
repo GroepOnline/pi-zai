@@ -1,6 +1,6 @@
 {
 	"name": "@groeponline/pi-zai",
-	"version": "0.5.5",
+	"version": "0.5.6",
 	"description": "Z.AI/GLM operator visibility for Pi: prompt-cache metrics, native request diagnostics, thinking traces, and local usage telemetry.",
 	"type": "module",
 	"license": "MIT",

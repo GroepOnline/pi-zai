@@ -106,6 +106,24 @@ describe("extension boundary (runtime)", () => {
 		);
 	});
 
+	it("preserves explicit branch summary instructions", async () => {
+		const cwd = tempCwd();
+		const pi = createMockExtensionApi({ cwd, model: createZaiModel() });
+		piZaiExtension(pi);
+		const ctx = createExtensionContext(cwd);
+		const summarize = (customInstructions?: string) =>
+			pi.trigger(
+				"session_before_tree",
+				{
+					type: "session_before_tree",
+					preparation: { userWantsSummary: true, customInstructions },
+				},
+				ctx,
+			);
+		expect(await summarize()).toMatchObject([{ replaceInstructions: true }]);
+		expect(await summarize("Preserve exit codes")).toEqual([undefined]);
+	});
+
 	it("records a local metric and reads it back via /zai-data", async () => {
 		const cwd = tempCwd();
 		const pi = createMockExtensionApi({ cwd, model: createZaiModel() });
