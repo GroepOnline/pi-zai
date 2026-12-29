@@ -8,7 +8,7 @@ pi-zai ignores those all-zero entries as cache samples, but records controlled t
 
 Recommended checks:
 
-1. Run `/zai-doctor` for the three-request connection-stability probe and Pi retry-settings check.
+1. Run `/zai-doctor --live` for the three-request connection-stability probe and Pi retry-settings check.
 2. Add provider retries in `~/.pi/agent/settings.json` when appropriate:
 
 ```json
@@ -33,13 +33,13 @@ After retries are exhausted, pi-zai shows an actionable connection hint through 
 
 ## `/zai-doctor` network probe fails
 
-| Symptom | Likely cause | Action |
-|---------|--------------|--------|
-| `No credentials` | Key not available through Pi auth | Configure `/login`, `auth.json`, `models.json`, or `ZAI_API_KEY` |
-| HTTP 401 | Invalid or rotated credential | Replace the key |
-| HTTP 403 | Product, account, or regional restriction | Check the selected endpoint and account entitlement |
-| Coding Plan connection drop | Network path to the `/coding/` endpoint | Compare Platform, VPN, proxy, DNS, and firewall behavior |
-| Timeout | Slow or unstable route | Retry and test the base endpoint outside Pi |
+| Symptom                     | Likely cause                              | Action                                                           |
+| --------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| `No credentials`            | Key not available through Pi auth         | Configure `/login`, `auth.json`, `models.json`, or `ZAI_API_KEY` |
+| HTTP 401                    | Invalid or rotated credential             | Replace the key                                                  |
+| HTTP 403                    | Product, account, or regional restriction | Check the selected endpoint and account entitlement              |
+| Coding Plan connection drop | Network path to the `/coding/` endpoint   | Compare Platform, VPN, proxy, DNS, and firewall behavior         |
+| Timeout                     | Slow or unstable route                    | Retry and test the base endpoint outside Pi                      |
 
 ## Cache totals do not match Pi Session Info
 
@@ -102,11 +102,11 @@ Coding Plan models intentionally have zero per-token prices in Pi's model catalo
 
 `/zai` derives the active endpoint from the selected model's provider. There is no separate hidden endpoint toggle. Use `/zai-endpoint` or Pi's model picker.
 
-| Provider | Base URL | Label |
-|----------|----------|-------|
-| `zai` | `https://api.z.ai/api/coding/paas/v4` | `coding` |
+| Provider        | Base URL                                      | Label       |
+| --------------- | --------------------------------------------- | ----------- |
+| `zai`           | `https://api.z.ai/api/coding/paas/v4`         | `coding`    |
 | `zai-coding-cn` | `https://open.bigmodel.cn/api/coding/paas/v4` | `coding-cn` |
-| `zai-platform` | metered Platform URL in `models.json` | `platform` |
+| `zai-platform`  | metered Platform URL in `models.json`         | `platform`  |
 
 China Coding Plan (`zai-coding-cn`) is fully supported: credentials via `ZAI_CODING_CN_API_KEY`, quota monitor against `open.bigmodel.cn`, and the same cache/adaptive-tool behavior as global Coding Plan.
 

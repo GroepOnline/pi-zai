@@ -56,29 +56,29 @@ That distinction matters when you are debugging cache hit rate, reasoning settin
   <img src="docs/images/pi-zai-without-with.svg" alt="Comparison of native Pi with Z.AI and Pi with the pi-zai extension" width="100%" />
 </p>
 
-| Area | Native Pi + Z.AI | With pi-zai |
-|---|---|---|
-| Agent runtime | Pi | Still Pi |
-| Provider and streaming | Pi's native Z.AI provider | Still Pi's native provider |
-| Thinking | Pi selects and maps the level | Actual request fields are shown; optional explicit override only |
-| Cache visibility | Usage fields are available internally | Full Z.AI session totals plus current-segment diagnostics |
-| Diagnostics | General provider errors | `/zai-doctor`, transport summaries, retry guidance |
-| Usage | Per-response usage and Pi Session Info | Z.AI-scoped totals, Coding Plan quota, Platform estimates |
-| History | Session-scoped | Privacy-reduced local SQLite metrics |
+| Area                   | Native Pi + Z.AI                       | With pi-zai                                                      |
+| ---------------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| Agent runtime          | Pi                                     | Still Pi                                                         |
+| Provider and streaming | Pi's native Z.AI provider              | Still Pi's native provider                                       |
+| Thinking               | Pi selects and maps the level          | Actual request fields are shown; optional explicit override only |
+| Cache visibility       | Usage fields are available internally  | Full Z.AI session totals plus current-segment diagnostics        |
+| Diagnostics            | General provider errors                | `/zai-doctor`, transport summaries, retry guidance               |
+| Usage                  | Per-response usage and Pi Session Info | Z.AI-scoped totals, Coding Plan quota, Platform estimates        |
+| History                | Session-scoped                         | Privacy-reduced local SQLite metrics                             |
 
 ## Operator commands
 
-| Command | Purpose |
-|---|---|
-| `/zai` | Provider, endpoint, model, actual thinking payload, cache, throughput, tools, and Z.AI session usage |
-| `/zai-cache` | Current cache segment, hit/miss ratios, fingerprints, and recommendations |
-| `/zai-usage` | Z.AI session token totals, Coding Plan quota, or Platform cost estimates |
-| `/zai-doctor` | Integration checks and optional connectivity/stability probes |
-| `/zai-capabilities` | Capability resolution and opt-in live probes |
-| `/zai-transport` | Local latency and controlled error-category summaries |
-| `/zai-data` | Inspect, export, vacuum, or wipe local metrics |
-| `/zai-privacy preview` | Show exactly what is stored locally and what could be aggregated |
-| `/zai-benchmark` | Track A0–A3 cache-strategy experiments |
+| Command                | Purpose                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/zai`                 | Provider, endpoint, model, actual thinking payload, cache, throughput, tools, and Z.AI session usage |
+| `/zai-cache`           | Current cache segment, hit/miss ratios, fingerprints, and recommendations                            |
+| `/zai-usage`           | Z.AI session token totals, Coding Plan quota, or Platform cost estimates                             |
+| `/zai-doctor`          | Integration checks and optional connectivity/stability probes                                        |
+| `/zai-capabilities`    | Capability resolution and opt-in live probes                                                         |
+| `/zai-transport`       | Local latency and controlled error-category summaries                                                |
+| `/zai-data`            | Inspect, export, vacuum, or wipe local metrics                                                       |
+| `/zai-privacy preview` | Show exactly what is stored locally and what could be aggregated                                     |
+| `/zai-benchmark`       | Track A0–A3 cache-strategy experiments                                                               |
 
 [Full command reference →](docs/commands.md)
 
@@ -86,7 +86,7 @@ That distinction matters when you are debugging cache hit rate, reasoning settin
 
 pi-zai uses Pi's own thinking selector. There is no second `/zai-thinking` state to keep in sync.
 
-**GLM-5.3 is the current Coding Plan flagship.** Z.AI no longer allows thinking to be disabled for 5.3 and accepts only `low`, `high`, or `max` reasoning effort. pi-zai therefore applies a narrow request-boundary compatibility rule when the installed Pi release still emits older metadata:
+**GLM-5.3 compatibility.** Z.AI no longer allows thinking to be disabled for 5.3 and accepts only `low`, `high`, or `max` reasoning effort. pi-zai therefore applies a narrow request-boundary compatibility rule when the installed Pi release still emits older metadata:
 
 ```text
 Pi off / minimal / low → thinking enabled, reasoning_effort low
@@ -94,7 +94,7 @@ Pi medium / high       → thinking enabled, reasoning_effort high
 Pi xhigh / max         → thinking enabled, reasoning_effort max
 ```
 
-If a future Pi release already emits a valid GLM-5.3 payload, pi-zai leaves it untouched. The current released Pi catalog also exposes `glm-5.2-highspeed`; classic GLM-5.2 keeps its own `high`/`max` mapping.
+If a future Pi release already emits a valid GLM-5.3 payload, pi-zai leaves it untouched. Pi 1.12 exposes GLM-5.4 and GLM-5.3 Flash with native effort metadata on both Coding Plan endpoints. Earlier catalogs may expose GLM-5.2 and Highspeed. Diagnostics never change the selected model. Run `/zai-doctor --live` only for intentional network probes (three chat requests).
 
 Current Pi releases send `clear_thinking=false` while Z.AI thinking is enabled. pi-zai leaves that preserved-thinking behavior unchanged by default. An explicit `preserveThinking: false` setting can force `clear_thinking=true`, but this may reduce reasoning continuity and cache reuse in long coding/tool sessions.
 
@@ -160,24 +160,24 @@ Anonymous aggregate telemetry exists as an opt-in path and is off by default. It
 }
 ```
 
-| Setting | Default | Meaning |
-|---|---:|---|
-| `preserveThinking` | omitted | Leave Pi's native request unchanged; `true` or `false` are explicit overrides |
-| `metrics.mode` | `local` | `off`, in-memory, or bounded SQLite storage |
-| `promptStability.mode` | `observe` | Measure stable and volatile prompt sections without rewriting |
-| `sessionAffinity` | `off` | Experimental `X-Session-Id` support when enabled |
-| `adaptiveTools.mode` | `off` | Opt-in adaptive tool loading (`observe` / `manual`) |
-| `telemetry.mode` | `off` | No remote aggregate uploads |
+| Setting                |   Default | Meaning                                                                       |
+| ---------------------- | --------: | ----------------------------------------------------------------------------- |
+| `preserveThinking`     |   omitted | Leave Pi's native request unchanged; `true` or `false` are explicit overrides |
+| `metrics.mode`         |   `local` | `off`, in-memory, or bounded SQLite storage                                   |
+| `promptStability.mode` | `observe` | Measure stable and volatile prompt sections without rewriting                 |
+| `sessionAffinity`      |     `off` | Experimental `X-Session-Id` support when enabled                              |
+| `adaptiveTools.mode`   |     `off` | Opt-in adaptive tool loading (`observe` / `manual`)                           |
+| `telemetry.mode`       |     `off` | No remote aggregate uploads                                                   |
 
 [Configuration reference →](docs/configuration.md)
 
 ## Endpoints
 
-| Provider | Base URL | Billing |
-|---|---|---|
-| `zai` | `https://api.z.ai/api/coding/paas/v4` | Coding Plan (global) |
-| `zai-coding-cn` | `https://open.bigmodel.cn/api/coding/paas/v4` | Coding Plan (China) |
-| `zai-platform` | `https://api.z.ai/api/paas/v4` (manual `models.json`) | Metered Platform API |
+| Provider        | Base URL                                              | Billing              |
+| --------------- | ----------------------------------------------------- | -------------------- |
+| `zai`           | `https://api.z.ai/api/coding/paas/v4`                 | Coding Plan (global) |
+| `zai-coding-cn` | `https://open.bigmodel.cn/api/coding/paas/v4`         | Coding Plan (China)  |
+| `zai-platform`  | `https://api.z.ai/api/paas/v4` (manual `models.json`) | Metered Platform API |
 
 pi-zai does not override Pi's built-in `zai` or `zai-coding-cn` providers. Register `zai-platform` in `models.json` only when you need the metered endpoint. Adaptive tools, cache segmentation, and `/zai-capabilities` follow whichever of these models is active.
 

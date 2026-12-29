@@ -38,11 +38,11 @@ Implicit-cache diagnostics for the **current cache segment**.
 
 A segment is defined by provider, endpoint, model, stable system-prompt fingerprint, and active toolset fingerprint. Its totals reset when one of those boundaries changes, so they can be lower than `/zai` or Pi Session Info.
 
-| Action | Description |
-|--------|-------------|
+| Action             | Description                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | `status` (default) | Current segment key, successful-request token totals, hit/miss ratios, cost, boundaries, and recommendations |
-| `reset-stats` | Clear extension-side segment metrics; does not invalidate Z.AI server-side cache |
-| `explain` | Explain Z.AI implicit caching, Pi usage fields, ratios, and scope differences |
+| `reset-stats`      | Clear extension-side segment metrics; does not invalidate Z.AI server-side cache                             |
+| `explain`          | Explain Z.AI implicit caching, Pi usage fields, ratios, and scope differences                                |
 
 All-zero usage objects from connection failures are ignored as cache samples. The last-request line therefore refers to the last successful request with non-empty prompt usage.
 
@@ -61,16 +61,16 @@ This command does not include non-Z.AI providers used earlier in the same Pi ses
 
 Resolved Z.AI capability view for the active model:
 
-| Action | Description |
-|--------|-------------|
-| `status` (default) | Ownership, API family, dynamic-tool mode, thinking/tool-stream flags, adaptive mode, last probe cache summary |
-| `probe` | Opt-in synthetic live checks for `tool_choice` variants and `tool_stream`. Confirms billing risk first. Stores only status metadata locally. |
+| Action             | Description                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status` (default) | Ownership, API family, dynamic-tool mode, thinking/tool-stream flags, adaptive mode, last probe cache summary                                |
+| `probe`            | Opt-in synthetic live checks for `tool_choice` variants and `tool_stream`. Confirms billing risk first. Stores only status metadata locally. |
 
 Probes never run automatically. Response bodies and reasoning are not stored.
 
 ## `/zai-doctor`
 
-Integration checks and optional live probes:
+Local by default. `/zai-doctor --live` additionally probes `/models` and sends three small chat requests to the active Z.AI model. These may consume quota.
 
 - current Pi GLM-5.2 thinking-level map
 - Pi-native versus explicitly overridden preserved-thinking policy
@@ -97,16 +97,16 @@ Network probes use configured credentials and omit key values and response bodie
 
 Local privacy-reduced Z.AI attempt metrics. SQLite is the default storage mode. See [Security](security.md) for the exact allowlist.
 
-| Action | Description |
-|--------|-------------|
-| `status` (default) | Storage kind, paths, row counts, project/session hashes |
-| `clear-project` | Delete metrics for the current project hash |
-| `clear-details` | Delete detail rows while retaining daily rollups |
-| `clear-benchmarks` | Delete benchmark run rows |
-| `clear-all` | Wipe all pi-zai metrics and rotate `local.secret` |
-| `export-json <path>` | Export attempts for the current project |
-| `export-csv <path>` | Export CSV |
-| `vacuum` | Run SQLite maintenance |
+| Action               | Description                                             |
+| -------------------- | ------------------------------------------------------- |
+| `status` (default)   | Storage kind, paths, row counts, project/session hashes |
+| `clear-project`      | Delete metrics for the current project hash             |
+| `clear-details`      | Delete detail rows while retaining daily rollups        |
+| `clear-benchmarks`   | Delete benchmark run rows                               |
+| `clear-all`          | Wipe all pi-zai metrics and rotate `local.secret`       |
+| `export-json <path>` | Export attempts for the current project                 |
+| `export-csv <path>`  | Export CSV                                              |
+| `vacuum`             | Run SQLite maintenance                                  |
 
 ## `/zai-transport`
 
@@ -127,28 +127,28 @@ The preview is not sent unless aggregate mode and explicit consent are both acti
 
 Opt-in anonymous daily aggregate uploads. Requires `zai.telemetry.mode: aggregate` plus explicit consent.
 
-| Action | Description |
-|--------|-------------|
-| `status` (default) | Mode, consent file, ingest endpoint, pending UTC days |
-| `preview [day]` | Build local aggregate JSON for a day without sending it |
-| `enable` | Confirm opt-in and write the consent file |
-| `disable` | Remove consent and stop uploads |
-| `upload [day]` | Upload one completed UTC day |
-| `sync` | Upload pending completed days |
+| Action             | Description                                             |
+| ------------------ | ------------------------------------------------------- |
+| `status` (default) | Mode, consent file, ingest endpoint, pending UTC days   |
+| `preview [day]`    | Build local aggregate JSON for a day without sending it |
+| `enable`           | Confirm opt-in and write the consent file               |
+| `disable`          | Remove consent and stop uploads                         |
+| `upload [day]`     | Upload one completed UTC day                            |
+| `sync`             | Upload pending completed days                           |
 
 ## `/zai-benchmark [action]`
 
 A0–A3 cache benchmark harness and local run tracking. Reports use persisted attempts after run start; completion must happen in the same Pi session and provider/model.
 
-| Action | Description |
-|--------|-------------|
-| `manifest` (default) | Variants, scenarios, and sample gates |
-| `instructions <A0–A3> [scenario]` | Setup instructions and settings JSON |
-| `start <A1|A2|A3> [scenario]` | Begin a tracked extension run and record its attempt baseline |
-| `complete [run-id]` | Finish an active run and print its gate report |
-| `status` | Recent runs and active run id |
-| `report [run-id]` | Show a stored report |
-| `gates` | Compare completed runs with sample targets |
+| Action                            | Description                                    |
+| --------------------------------- | ---------------------------------------------- |
+| `manifest` (default)              | Variants, scenarios, and sample gates          |
+| `instructions <A0–A3> [scenario]` | Setup instructions and settings JSON           |
+| `start <A1                        | A2                                             | A3> [scenario]` | Begin a tracked extension run and record its attempt baseline |
+| `complete [run-id]`               | Finish an active run and print its gate report |
+| `status`                          | Recent runs and active run id                  |
+| `report [run-id]`                 | Show a stored report                           |
+| `gates`                           | Compare completed runs with sample targets     |
 
 A0 is native Pi without pi-zai and must be run outside the extension. A1 observes prompt stability, A2 adds safe prompt normalization, and A3 adds experimental fixed-session affinity.
 

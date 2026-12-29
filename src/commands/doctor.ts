@@ -18,7 +18,7 @@ import {
 	probeChatEndpoint,
 	readPiRetrySettings,
 } from "../resilience.ts";
-import { inferEndpoint, sessionState } from "../state.ts";
+import { inferEndpoint, isZaiProvider, sessionState } from "../state.ts";
 import type { ZaiModel } from "../zai-model.ts";
 import type { ZaiCommandDeps } from "./deps.ts";
 import {
@@ -160,7 +160,12 @@ async function runConnectionStabilityProbe(
 		};
 	}
 
-	const probe = await probeChatEndpoint(model.baseUrl, auth.apiKey, 3);
+	const probe = await probeChatEndpoint(
+		model.baseUrl,
+		auth.apiKey,
+		model.id,
+		3,
+	);
 	const summary = formatProbeSummary({
 		endpoint: inferEndpoint(model.provider, model.baseUrl),
 		...probe,
@@ -191,17 +196,19 @@ export function registerZaiDoctorCommand(
 	deps: ZaiCommandDeps,
 ): void {
 	pi.registerCommand("zai-doctor", {
-		description: "Z.AI integration checks with optional live network probes",
-		handler: async (_args, ctx) => {
+		description:
+			"Local Z.AI checks; --live adds /models and three chat probes (may cost tokens)",
+		handler: async (args, ctx) => {
 			const checks: DoctorCheck[] = [];
 			const config = deps.getConfig(ctx.cwd);
 			const nativeGlm53 = ctx.modelRegistry.find("zai", "glm-5.3");
-			const nativeGlm52Highspeed = ctx.modelRegistry.find(
-				"zai",
-				"glm-5.2-highspeed",
-			);
+			const fastModel =
+				ctx.modelRegistry.find("zai", "glm-5.3-flash") ??
+				ctx.modelRegistry.find("zai", "glm-5.2-highspeed");
 			const codingModel =
-				nativeGlm53 ?? ctx.modelRegistry.find("zai", "glm-5.2");
+				ctx.modelRegistry.find("zai", "glm-5.4") ??
+				nativeGlm53 ??
+				ctx.modelRegistry.find("zai", "glm-5.2");
 			const platformModel =
 				ctx.modelRegistry.find("zai-platform", "glm-5.3") ??
 				ctx.modelRegistry.find("zai-platform", "glm-5.2");
@@ -223,19 +230,19 @@ export function registerZaiDoctorCommand(
 			});
 
 			checks.push({
-				name: "Built-in Z.AI flagship",
-				status: nativeGlm53 ? "pass" : "fail",
-				detail: nativeGlm53
-					? "zai/glm-5.3 present"
-					: "zai/glm-5.3 missing; upgrade Pi before relying on current Coding Plan defaults",
+				name: "Built-in Z.AI model",
+				status: codingModel ? "pass" : "fail",
+				detail: codingModel
+					? `zai/${codingModel.id} present`
+					: "No known Coding Plan model found",
 			});
 
 			checks.push({
-				name: "GLM-5.2 Highspeed catalog",
-				status: nativeGlm52Highspeed ? "pass" : "warn",
-				detail: nativeGlm52Highspeed
-					? "zai/glm-5.2-highspeed present"
-					: "glm-5.2-highspeed missing from installed Pi catalog",
+				name: "Fast model catalog",
+				status: fastModel ? "pass" : "warn",
+				detail: fastModel
+					? `zai/${fastModel.id} present`
+					: "No known fast model found",
 			});
 
 			checks.push({
@@ -275,6 +282,16 @@ export function registerZaiDoctorCommand(
 					status: "pass",
 					detail:
 						"thinking is mandatory; pi-zai maps off/minimal/low → low, medium/high → high, xhigh/max → max and never emits thinking.type=disabled",
+				});
+			} else if (
+				thinkingModel?.id === "glm-5.4" ||
+				thinkingModel?.id === "glm-5.3-flash"
+			) {
+				checks.push({
+					name: "Native reasoning effort",
+					status:
+						thinkingModel.thinkingLevelMap?.high === "high" ? "pass" : "warn",
+					detail: `${thinkingModel.id} uses Pi's native effort mapping`,
 				});
 			} else if (isReasoningEffortModel(thinkingModel)) {
 				checks.push({
@@ -417,7 +434,11 @@ export function registerZaiDoctorCommand(
 					"Default branch summaries preserve outcomes, not hidden reasoning",
 			});
 
-			if (active) {
+			if (
+				args.trim() === "--live" &&
+				active &&
+				isZaiProvider(active.provider)
+			) {
 				checks.push(await runNetworkProbe(ctx, active));
 				checks.push(await runConnectionStabilityProbe(ctx, active));
 			}

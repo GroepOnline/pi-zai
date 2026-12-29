@@ -104,7 +104,7 @@ export function formatConnectionErrorHint(model: ZaiModel): string {
 		"Try:",
 		`  /zai-endpoint ${alternate}  (switch endpoint)`,
 		"  Check VPN/proxy/firewall to api.z.ai",
-		"  /zai-doctor  (connection stability probe)",
+		"  /zai-doctor  (local checks; --live adds three chat probes)",
 	];
 	if (retryAdvice) {
 		lines.push(`  Pi settings: ${retryAdvice}`);
@@ -115,17 +115,17 @@ export function formatConnectionErrorHint(model: ZaiModel): string {
 export async function probeChatEndpoint(
 	baseUrl: string,
 	apiKey: string,
+	modelId: string,
 	attempts = 3,
 ): Promise<Omit<EndpointProbeResult, "endpoint">> {
 	let ok = 0;
 	let fail = 0;
 	const latencyMs: number[] = [];
 	const body = JSON.stringify({
-		model: "glm-5.2",
+		model: modelId,
 		messages: [{ role: "user", content: "ok" }],
 		max_tokens: 4,
 		stream: false,
-		thinking: { type: "disabled", clear_thinking: true },
 	});
 
 	for (let i = 0; i < attempts; i += 1) {

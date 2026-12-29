@@ -106,6 +106,28 @@ describe("extension boundary (runtime)", () => {
 		);
 	});
 
+	it("keeps doctor offline unless explicitly probing the selected Z.AI model", async () => {
+		const cwd = tempCwd();
+		const model = { ...createZaiModel(), id: "glm-5.4" };
+		const pi = createMockExtensionApi({ cwd, model });
+		piZaiExtension(pi);
+		const ctx = createExtensionContext(cwd, model);
+		Object.assign(ctx.modelRegistry, {
+			find: (provider: string, id: string) =>
+				provider === "zai" && id === model.id ? model : undefined,
+			getApiKeyAndHeaders: async () => ({ ok: true, apiKey: "test-only" }),
+		});
+		await pi.executeCommand("zai-doctor", "", ctx);
+		expect(fetchSpy).not.toHaveBeenCalled();
+		await pi.executeCommand("zai-doctor", "--live", ctx);
+		expect(fetchSpy).toHaveBeenCalledTimes(4);
+		for (const [, init] of fetchSpy.mock.calls.slice(1)) {
+			expect(JSON.parse(String(init.body))).toEqual(
+				expect.objectContaining({ model: "glm-5.4" }),
+			);
+		}
+	});
+
 	it("preserves explicit branch summary instructions", async () => {
 		const cwd = tempCwd();
 		const pi = createMockExtensionApi({ cwd, model: createZaiModel() });

@@ -80,6 +80,13 @@ function expectCurrentGlm53Contract(
 	expect(model?.baseUrl).toBe(baseUrl);
 	expect(model?.contextWindow).toBe(1_000_000);
 	expect(model?.maxTokens).toBe(131_072);
+	if (model?.id !== "glm-5.3") {
+		expect(model?.thinkingLevelMap).toMatchObject({
+			low: "low",
+			high: "high",
+			max: "max",
+		});
+	}
 	const compat = model?.compat as Record<string, unknown> | undefined;
 	expect(compat?.thinkingFormat).toBe("zai");
 	expect(compat?.zaiToolStream).toBe(true);
@@ -89,10 +96,14 @@ function expectCurrentGlm53Contract(
 }
 
 describe("installed Pi Z.AI model contract", () => {
+	const [major, minor] = installedPiAiVersion().split(".").map(Number);
+	const current = major > 1 || (major === 1 && minor >= 12);
+	const fastId = current ? "glm-5.3-flash" : "glm-5.2-highspeed";
+	const fullId = current ? "glm-5.4" : "glm-5.2";
 	const globalModels = asModelList(getBuiltinModels("zai"));
 	const cnModels = asModelList(getBuiltinModels("zai-coding-cn"));
 
-	it("exposes glm-5.3 as the current Coding Plan flagship on both endpoints", () => {
+	it("exposes glm-5.3 as a Coding Plan model on both endpoints", () => {
 		for (const [models, provider, baseUrl] of [
 			[globalModels, "zai", GLOBAL_CODING_BASE],
 			[cnModels, "zai-coding-cn", CN_CODING_BASE],
@@ -105,16 +116,21 @@ describe("installed Pi Z.AI model contract", () => {
 		}
 	});
 
-	it("exposes glm-5.2-highspeed on the global Coding Plan endpoint", () => {
-		const model = globalModels.find(
-			(candidate) => candidate.id === "glm-5.2-highspeed",
-		);
+	it("exposes the fast Coding Plan model for this catalog", () => {
+		const model = globalModels.find((candidate) => candidate.id === fastId);
 		expect(model).toBeTruthy();
 		expect(model?.provider).toBe("zai");
 		expect(model?.baseUrl).toBe(GLOBAL_CODING_BASE);
 		expect(model?.contextWindow).toBe(1_000_000);
 		expect(model?.maxTokens).toBe(131_072);
-		if (installedPiAiVersion() === PI_SUPPORT_FLOOR) {
+		if (current) {
+			expectCurrentGlm53Contract(model, "zai", GLOBAL_CODING_BASE);
+			expectCurrentGlm53Contract(
+				cnModels.find((m) => m.id === fastId),
+				"zai-coding-cn",
+				CN_CODING_BASE,
+			);
+		} else if (installedPiAiVersion() === PI_SUPPORT_FLOOR) {
 			const cnModel = cnModels.find(
 				(candidate) => candidate.id === "glm-5.2-highspeed",
 			);
@@ -123,16 +139,23 @@ describe("installed Pi Z.AI model contract", () => {
 		}
 	});
 
-	it("exposes glm-5.2 on the global Coding Plan endpoint", () => {
-		expectGlm52Contract(
-			globalModels.find((model) => model.id === "glm-5.2"),
+	it("validates the full model on the global Coding Plan endpoint", () => {
+		const check = current ? expectCurrentGlm53Contract : expectGlm52Contract;
+		check(
+			globalModels.find((model) => model.id === fullId),
 			"zai",
 			GLOBAL_CODING_BASE,
 		);
 		expect(inferEndpoint("zai", GLOBAL_CODING_BASE)).toBe("coding");
 	});
 
-	it("exposes glm-5.2 on the China Coding Plan endpoint when Pi still ships it", () => {
+	it("validates the China Coding Plan catalog", () => {
+		if (current)
+			expectCurrentGlm53Contract(
+				cnModels.find((m) => m.id === fullId),
+				"zai-coding-cn",
+				CN_CODING_BASE,
+			);
 		const model = cnModels.find((candidate) => candidate.id === "glm-5.2");
 		if (installedPiAiVersion() === PI_SUPPORT_FLOOR || model) {
 			expectGlm52Contract(model, "zai-coding-cn", CN_CODING_BASE);
@@ -145,7 +168,7 @@ describe("installed Pi Z.AI model contract", () => {
 	});
 
 	it("recognizes the runtime zai-coding-plan alias without claiming it is Pi-native", () => {
-		const canonical = globalModels.find((model) => model.id === "glm-5.2");
+		const canonical = globalModels.find((model) => model.id === fullId);
 		expect(canonical).toBeTruthy();
 		const aliasModel = {
 			...canonical,
@@ -175,8 +198,8 @@ describe("installed Pi Z.AI model contract", () => {
 		const cnIds = new Set(cnModels.map((model) => model.id));
 		expect(globalIds.has("glm-5.3")).toBe(true);
 		expect(cnIds.has("glm-5.3")).toBe(true);
-		expect(globalIds.has("glm-5.2")).toBe(true);
-		expect(globalIds.has("glm-5.2-highspeed")).toBe(true);
+		expect(globalIds.has(fullId)).toBe(true);
+		expect(globalIds.has(fastId)).toBe(true);
 		if (installedPiAiVersion() === PI_SUPPORT_FLOOR) {
 			expect(cnIds.has("glm-5.2")).toBe(true);
 			expect(cnIds.has("glm-5.2-highspeed")).toBe(true);
