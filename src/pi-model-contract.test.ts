@@ -29,6 +29,18 @@ function installedPiAiVersion(): string {
 	return pkg.version;
 }
 
+// pi-ai 1.11.0 removed the GLM-5.2 entries from its global native catalog.
+// Keep the full contract on older supported versions, and validate any legacy
+// model that an upstream catalog still exposes. The extension cannot add a
+// model to Pi's native catalog itself.
+function requiresLegacyGlobalModels(version: string): boolean {
+	const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+	if (!match) return true;
+	const major = Number(match[1]);
+	const minor = Number(match[2]);
+	return major === 0 || (major === 1 && minor < 11);
+}
+
 function asModelList(value: unknown): ZaiModel[] {
 	if (Array.isArray(value)) return value as ZaiModel[];
 	if (value && typeof value === "object") {
@@ -88,11 +100,22 @@ function expectCurrentGlm53Contract(
 	expect(isManagedZaiModel(model)).toBe(true);
 }
 
+describe("legacy native catalog version boundary", () => {
+	it.each(["0.84.2", "1.5.0", "1.10.0", "1.11.0-rc.1", "unknown"])(
+		"requires GLM-5.2 for %s",
+		(version) => expect(requiresLegacyGlobalModels(version)).toBe(true),
+	);
+	it.each(["1.11.0", "1.12.0", "2.0.0"])(
+		"allows upstream retirement for %s",
+		(version) => expect(requiresLegacyGlobalModels(version)).toBe(false),
+	);
+});
+
 describe("installed Pi Z.AI model contract", () => {
 	const globalModels = asModelList(getBuiltinModels("zai"));
 	const cnModels = asModelList(getBuiltinModels("zai-coding-cn"));
 
-	it("exposes glm-5.3 as the current Coding Plan flagship on both endpoints", () => {
+	it("exposes the glm-5.3 Coding Plan baseline on both endpoints", () => {
 		for (const [models, provider, baseUrl] of [
 			[globalModels, "zai", GLOBAL_CODING_BASE],
 			[cnModels, "zai-coding-cn", CN_CODING_BASE],
@@ -105,30 +128,31 @@ describe("installed Pi Z.AI model contract", () => {
 		}
 	});
 
-	it("exposes glm-5.2-highspeed on the global Coding Plan endpoint", () => {
+	it("validates glm-5.2-highspeed wherever the native catalog exposes it", () => {
 		const model = globalModels.find(
 			(candidate) => candidate.id === "glm-5.2-highspeed",
 		);
-		expect(model).toBeTruthy();
-		expect(model?.provider).toBe("zai");
-		expect(model?.baseUrl).toBe(GLOBAL_CODING_BASE);
-		expect(model?.contextWindow).toBe(1_000_000);
-		expect(model?.maxTokens).toBe(131_072);
-		if (installedPiAiVersion() === PI_SUPPORT_FLOOR) {
-			const cnModel = cnModels.find(
-				(candidate) => candidate.id === "glm-5.2-highspeed",
-			);
+		if (requiresLegacyGlobalModels(installedPiAiVersion()) || model) {
+			expect(model).toBeTruthy();
+			expect(model?.provider).toBe("zai");
+			expect(model?.baseUrl).toBe(GLOBAL_CODING_BASE);
+			expect(model?.contextWindow).toBe(1_000_000);
+			expect(model?.maxTokens).toBe(131_072);
+		}
+		const cnModel = cnModels.find(
+			(candidate) => candidate.id === "glm-5.2-highspeed",
+		);
+		if (installedPiAiVersion() === PI_SUPPORT_FLOOR || cnModel) {
 			expect(cnModel?.provider).toBe("zai-coding-cn");
 			expect(cnModel?.baseUrl).toBe(CN_CODING_BASE);
 		}
 	});
 
-	it("exposes glm-5.2 on the global Coding Plan endpoint", () => {
-		expectGlm52Contract(
-			globalModels.find((model) => model.id === "glm-5.2"),
-			"zai",
-			GLOBAL_CODING_BASE,
-		);
+	it("validates glm-5.2 on the global Coding Plan endpoint when supported", () => {
+		const model = globalModels.find((candidate) => candidate.id === "glm-5.2");
+		if (requiresLegacyGlobalModels(installedPiAiVersion()) || model) {
+			expectGlm52Contract(model, "zai", GLOBAL_CODING_BASE);
+		}
 		expect(inferEndpoint("zai", GLOBAL_CODING_BASE)).toBe("coding");
 	});
 
@@ -145,7 +169,7 @@ describe("installed Pi Z.AI model contract", () => {
 	});
 
 	it("recognizes the runtime zai-coding-plan alias without claiming it is Pi-native", () => {
-		const canonical = globalModels.find((model) => model.id === "glm-5.2");
+		const canonical = globalModels.find((model) => model.id === "glm-5.3");
 		expect(canonical).toBeTruthy();
 		const aliasModel = {
 			...canonical,
@@ -175,8 +199,10 @@ describe("installed Pi Z.AI model contract", () => {
 		const cnIds = new Set(cnModels.map((model) => model.id));
 		expect(globalIds.has("glm-5.3")).toBe(true);
 		expect(cnIds.has("glm-5.3")).toBe(true);
-		expect(globalIds.has("glm-5.2")).toBe(true);
-		expect(globalIds.has("glm-5.2-highspeed")).toBe(true);
+		if (requiresLegacyGlobalModels(installedPiAiVersion())) {
+			expect(globalIds.has("glm-5.2")).toBe(true);
+			expect(globalIds.has("glm-5.2-highspeed")).toBe(true);
+		}
 		if (installedPiAiVersion() === PI_SUPPORT_FLOOR) {
 			expect(cnIds.has("glm-5.2")).toBe(true);
 			expect(cnIds.has("glm-5.2-highspeed")).toBe(true);
