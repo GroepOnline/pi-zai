@@ -94,7 +94,7 @@ Pi medium / high       → thinking enabled, reasoning_effort high
 Pi xhigh / max         → thinking enabled, reasoning_effort max
 ```
 
-If a future Pi release already emits a valid GLM-5.3 payload, pi-zai leaves it untouched. The current released Pi catalog also exposes `glm-5.2-highspeed`; classic GLM-5.2 keeps its own `high`/`max` mapping.
+If a future Pi release already emits a valid GLM-5.3 payload, pi-zai leaves it untouched. Older Pi catalogs (including the minimum supported 0.84.2) also expose `glm-5.2-highspeed`; classic GLM-5.2 keeps its own `high`/`max` mapping when present. Pi AI 1.11.0 removed those native catalog entries; pi-zai does not re-register retired models.
 
 Current Pi releases send `clear_thinking=false` while Z.AI thinking is enabled. pi-zai leaves that preserved-thinking behavior unchanged by default. An explicit `preserveThinking: false` setting can force `clear_thinking=true`, but this may reduce reasoning continuity and cache reuse in long coding/tool sessions.
 
